@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mercantil Santa Paula</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #166534; /* Verde */
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+
+    <header class="bg-green-800 text-white p-6 shadow-lg text-center">
+        <h1 class="text-2xl md:text-3xl font-bold uppercase tracking-wider">Mercantil Santa Paula</h1>
+        <p id="data-gerada" class="text-green-200 text-sm mt-2 font-light">Carregando data...</p>
+    </header>
+
+    <main class="max-w-4xl mx-auto mt-8 p-4">
+        <div id="loading" class="text-center text-gray-500">
+            <div class="loader"></div>
+            <p>Atualizando tabela de preços...</p>
+        </div>
+
+        <div id="tabela-container" class="hidden bg-white rounded-lg shadow-md overflow-hidden">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-green-100 text-green-800 uppercase text-sm leading-normal">
+                        <th class="py-3 px-6 text-left font-bold">Produto</th>
+                        <th class="py-3 px-6 text-right font-bold">Valor Unitário / KG</th>
+                    </tr>
+                </thead>
+                <tbody id="lista-produtos" class="text-gray-600 text-sm font-medium">
+                    </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        // *** IMPORTANTE: COLE AQUI A SUA URL QUE TERMINA EM /exec ***
+        const API_URL = "https://script.google.com/macros/s/AKfycbyw-lLM0Kskr98oXaPZuGIyXiHFp0twnzhJxGVdH6COabPVoHvhkeyTeFLvn5b-XcVH3A/exec";
+
+        async function carregarDados() {
+            try {
+                // Aqui usamos fetch em vez de google.script.run
+                const response = await fetch(API_URL);
+                
+                // Se der erro de CORS ou rede
+                if (!response.ok) throw new Error('Erro na conexão com o Google');
+
+                const json = await response.json();
+
+                // 1. Data
+                if(json.data_gerada) {
+                    const dataObj = new Date(json.data_gerada);
+                    const dataFormatada = dataObj.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                    document.getElementById('data-gerada').innerText = `Data gerada: ${dataFormatada}`;
+                }
+
+                // 2. Tabela
+                const tbody = document.getElementById('lista-produtos');
+                tbody.innerHTML = ""; 
+
+                json.itens.forEach(item => {
+                    let precoFormatado = item.preco;
+                    // Formata dinheiro se for número
+                    if (typeof item.preco === 'number') {
+                        precoFormatado = item.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b border-gray-200 hover:bg-gray-100";
+                    tr.innerHTML = `
+                        <td class="py-3 px-6 text-left whitespace-nowrap">${item.produto}</td>
+                        <td class="py-3 px-6 text-right font-bold text-green-700">${precoFormatado}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('tabela-container').classList.remove('hidden');
+
+            } catch (erro) {
+                console.error("Erro:", erro);
+                document.getElementById('loading').innerHTML = `<p style="color:red">Erro ao carregar. Verifique o console.</p>`;
+            }
+        }
+
+        // Inicia ao carregar a página
+        carregarDados();
+    </script>
+</body>
+</html>
